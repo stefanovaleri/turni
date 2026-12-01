@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz: obiettivi e strumenti del metodo E/G</title>
+<style>
+:root{--ink:#1b1b2f;--muted:#5b5b7a;--accent:#6c3df0;--c0:#d93f4b;--c1:#2f6fe0;--c2:#f2b01e;--c3:#1f9d62}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100dvh;background:linear-gradient(160deg,#2a1a6b,#1d1245 60%);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);display:flex;justify-content:center;padding:16px}
+main{width:100%;max-width:960px}
+.card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.center{text-align:center}
+h1{font-size:clamp(1.4rem,4vw,2.1rem);margin:0 0 .4em;line-height:1.2}
+.q{font-size:clamp(1.2rem,3.4vw,2rem);margin:.2em 0 .8em;line-height:1.25}
+.tag{display:inline-block;font-size:.8rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:#ece9fb;border-radius:999px;padding:4px 10px;margin-bottom:6px}
+.voce{display:block;font-size:clamp(1.6rem,6vw,2.6rem);font-weight:800;margin:.2em 0 .6em;text-align:center}
+.sub{color:var(--muted);margin:0 0 1em}
+.top{display:flex;justify-content:space-between;color:#fff;margin:0 4px 10px;font-weight:600}
+.bar{height:10px;background:#e7e4f7;border-radius:6px;overflow:hidden;margin-top:4px}
+#fill{height:100%;width:100%;background:var(--accent)}
+.secs{text-align:right;color:var(--muted);font-size:.95rem;margin:4px 0 6px}
+.opts{display:grid;gap:10px;grid-template-columns:1fr}
+@media (min-width:700px){.opts{grid-template-columns:1fr 1fr}}
+.opts.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.opts.two .opt{position:relative;justify-content:center;text-align:center;min-height:96px;padding:12px 8px;font-size:clamp(1rem,4.6vw,1.6rem)}
+.opts.two .opt.right::after,.opts.two .opt.wrong::after{position:absolute;top:6px;right:10px;font-size:1.1em}
+.opts.two .opt .badge{display:none}
+.opt{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 16px;border:0;border-radius:14px;color:#fff;font:inherit;font-size:clamp(1rem,2.4vw,1.35rem);font-weight:600;text-align:left;cursor:pointer}
+.opt:disabled{cursor:default;opacity:1}
+.opt.c0{background:var(--c0)}.opt.c1{background:var(--c1)}.opt.c2{background:var(--c2);color:#2b2200}.opt.c3{background:var(--c3)}
+.opt .badge{flex:none;width:2.1em;height:2.1em;border-radius:50%;background:rgba(255,255,255,.28);display:grid;place-items:center;font-weight:800}
+.opt.c2 .badge{background:rgba(0,0,0,.14)}
+.opt.dim{opacity:.35}
+.opt.right{outline:4px solid #111;outline-offset:2px}
+.opt.right::after{content:"\2713";margin-left:auto;font-size:1.3em}
+.opt.wrong::after{content:"\2715";margin-left:auto;font-size:1.3em}
+.panel{margin-top:16px;padding:14px 16px;border-radius:12px;background:#f3f1fc;border-left:6px solid var(--accent);line-height:1.45}
+.panel.ok{border-left-color:var(--c3)}.panel.ko{border-left-color:var(--c0)}
+.panel p{margin:.5em 0}
+.fonte{color:var(--muted);font-size:.9rem}
+.primary,.ghost{border:0;border-radius:12px;padding:14px 22px;font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer}
+.primary{background:var(--accent);color:#fff}
+.ghost{background:#ece9fb;color:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+label{display:block;font-weight:600;margin:10px 0 6px}
+input[type=text]{width:100%;padding:12px 14px;font:inherit;font-size:1.05rem;border:2px solid #cfc8f3;border-radius:10px}
+.check{display:flex;align-items:center;gap:8px;font-weight:500}
+button:focus-visible,input:focus-visible{outline:3px solid #111;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"><noscript>Per giocare serve JavaScript.</noscript></main>
+<script>
+// Fonte: Regolamento metodologico AGESCI, aggiornato al Consiglio generale 2026.
+// "Parte generale" = articoli comuni a tutte le branche; "E/G" = colonna della Branca E/G.
+// Patto associativo (approvato dal Consiglio generale 1999), sezione "La scelta scout": 4 punti di B.-P. + 8 elementi del metodo.
+// Domande "os": la risposta è 0 = Obiettivo, 1 = Strumento.
+// Domande "em": la risposta è 0 = Elemento del metodo (Patto), 1 = Strumento E/G.
+const OS = ['Obiettivo','Strumento'], EM = ['Elemento del metodo','Strumento E/G'];
+const Q = [
+ {t:'os', v:'La squadriglia', a:1,
+  p:"È la struttura fondamentale del reparto: con la verticalità, il trapasso delle nozioni e l'autonomia aiuta ciascuno a raggiungere sicurezza in sé e ad aprirsi agli altri. Il fine è la crescita dei ragazzi, non la squadriglia in sé.",
+  f:'E/G art. 12'},
+ {t:'os', v:'Formazione del carattere', a:0,
+  p:"È uno dei quattro punti di B.-P., su cui secondo il Patto associativo il metodo è \"fondato\": capacità di fare scelte, prendersi responsabilità, lealtà, coraggio, fiducia in sé. È ciò a cui si mira, non un mezzo.",
+  fonte:'Patto associativo, La scelta scout; Regolamento metodologico 2026, parte generale art. 12'},
+ {q:'Secondo il Regolamento, come vengono sviluppati nelle tre branche i quattro punti di B.-P.?',
+  o:['Con progressione e continuità, per mezzo di strumenti adatti a ciascuna età','Con lo stesso programma per tutte le branche','Soprattutto al campo estivo','Solo con le specialità'], a:0,
+  p:"Gli obiettivi (i quattro punti) restano gli stessi dai lupetti ai rover; cambiano gli strumenti, scelti in base all'età. Lo stesso vale per gli elementi del metodo del Patto associativo, che ogni branca \"traduce\" in strumenti.",
+  f:'Parte generale art. 12, c. 2'},
+ {q:'Qual è la finalità della Branca E/G secondo il Regolamento?',
+  o:['Favorire una identità solida capace di entrare in relazione con gli altri','Far conquistare a tutti almeno tre specialità','Fare almeno due imprese di squadriglia all\'anno','Preparare i futuri capi squadriglia'], a:0,
+  p:"Specialità, imprese e capi squadriglia sono strumenti o ruoli: la finalità è la persona, tra gli 11/12 e i 16 anni.",
+  f:'E/G art. 2'},
+ {q:'Un capo squadriglia in Consiglio capi: "Il nostro obiettivo quest\'anno è fare un\'impresa". Cosa non torna?',
+  o:['Niente: l\'impresa è l\'obiettivo principale del reparto','L\'impresa è uno strumento: l\'obiettivo è ciò che fa crescere (senso critico, portare a termine, nuove competenze)','Le imprese le decidono solo i capi reparto','Un\'impresa all\'anno è troppo poco'], a:1,
+  p:"L'impresa è il cardine della vita di reparto e lo strumento in cui si attua lo scouting. Il Regolamento dice anche a cosa serve: senso critico, portare a compimento, democrazia vissuta, competenze, piccoli cambiamenti nella realtà.",
+  f:'E/G art. 27'},
+ {t:'os', v:'Salute e forza fisica', a:0,
+  p:"È un altro dei quattro punti di B.-P. su cui si fonda il metodo: conoscere e avere cura del proprio corpo, saper affrontare la fatica. Uscite, hike e vita all'aperto sono i mezzi per arrivarci.",
+  fonte:'Patto associativo, La scelta scout; Regolamento metodologico 2026, parte generale art. 12'},
+ {t:'os', v:'Il Consiglio della Legge', a:1,
+  p:"È l'assemblea del reparto, di solito alla fine di un'impresa, e il momento privilegiato di verifica del sentiero: serve a confrontarsi con la Legge e con la Parola.",
+  f:'E/G art. 42'},
+ {q:'A cosa servono le specialità individuali?',
+  o:['A riempire la manica della camicia','A fare la classifica fra squadriglie','A confermare capacità, sviluppare potenzialità e mettersi a disposizione degli altri','A sostituire il sentiero per chi non ha mete'], a:2,
+  p:"Sono uno strumento di ricerca e di scoperta della persona: l'E/G capisce che essere \"in gamba\" passa da un progetto personale, diverso da quello degli altri.",
+  f:'E/G art. 36'},
+ {q:'Servizio del prossimo e Buona Azione: quale dei due è l\'obiettivo e quale lo strumento?',
+  o:['Servizio = obiettivo, Buona Azione = strumento','Buona Azione = obiettivo, servizio = strumento','Sono entrambi obiettivi','Sono entrambi strumenti'], a:0,
+  p:"Il servizio del prossimo è uno dei quattro punti di B.-P., e il Patto associativo nomina il servizio anche fra gli elementi che caratterizzano il metodo. La Buona Azione è l'impegno quotidiano preso con la Promessa: il mezzo concreto con cui un E/G si allena al servizio.",
+  fonte:'Patto associativo, La scelta scout; Regolamento metodologico 2026, parte generale art. 12 ed E/G art. 30'},
+ {q:'Per l\'educazione alla cittadinanza, quali sono gli strumenti privilegiati in reparto?',
+  o:['Una serata sulla Costituzione con un esperto','Le strutture di cogestione, i Consigli della Legge e di squadriglia, le imprese che lasciano un segno','La visita in Comune una volta all\'anno','Solo il campo estivo'], a:1,
+  p:"Gli E/G imparano la cittadinanza vivendola: decidono insieme, rispettano le decisioni e lasciano un segno nella realtà intorno a loro.",
+  f:'E/G art. 7'},
+ {t:'os', v:'Abilità manuale', a:0,
+  p:"È uno dei quattro punti di B.-P. su cui il Patto associativo dice che il metodo è \"fondato\": una relazione creativa con le cose, l'autonomia concreta nel realizzare manufatti partendo da mezzi poveri. Attenzione: il Regolamento E/G le dedica anche un articolo nel capitolo degli strumenti (art. 28), dove si parla delle attività manuali con cui la si allena.",
+  fonte:'Patto associativo, La scelta scout; Regolamento metodologico 2026, parte generale art. 12 ed E/G art. 28'},
+ {q:'Cos\'è il sentiero di un esploratore o di una guida?',
+  o:['Lo scopo del reparto: finirlo vuol dire essere arrivati','Uno strumento con cui si promuove lo sviluppo graduale e globale della persona','Un elenco di prove uguali per tutti','Un percorso che si chiude per sempre con la tappa della responsabilità'], a:1,
+  p:"Pista, sentiero e strada sono gli strumenti metodologici della progressione personale. E concludere la tappa della responsabilità non vuol dire aver finito il sentiero.",
+  f:'Parte generale art. 30; E/G art. 40'},
+ {q:'Il campo estivo, per gli esploratori e le guide, è soprattutto…',
+  o:['Una vacanza premio per chi ha partecipato tutto l\'anno','L\'obiettivo finale dell\'anno scout','Un banco di prova per capacità tecniche, rapporti vissuti e autonomia raggiunta','Il momento in cui i capi decidono tutto'], a:2,
+  p:"È il momento privilegiato della squadriglia e del reparto: uno strumento per mettere alla prova quello che si è costruito durante l'anno.",
+  f:'E/G art. 26'},
+ {t:'os', v:'Il brevetto di competenza', a:1,
+  p:"Il Regolamento lo chiama \"strumento fondamentale\" per educare, attraverso il saper fare, a essere buon cittadino e buon cristiano, nello spirito del servizio.",
+  f:'E/G art. 38'},
+ {q:'In staff: "Quest\'anno puntiamo a far conquistare tre specialità di squadriglia". È un obiettivo educativo?',
+  o:['Sì, è un ottimo obiettivo misurabile','No: la specialità di squadriglia è uno strumento, l\'obiettivo va detto come crescita (autonomia, competenza)','Sì, perché le assegnano gli Incaricati regionali','No, perché le specialità di squadriglia non esistono più'], a:1,
+  p:"La specialità di squadriglia è \"uno strumento atto a sviluppare il senso e il valore di un percorso di crescita comunitario in ordine all'autonomia ed alla competenza\". Contare i guidoncini misura lo strumento, non la crescita.",
+  f:'E/G art. 18'},
+ {q:'Incarico di squadriglia e posto d\'azione: che differenza c\'è?',
+  o:['Nessuna, sono due nomi della stessa cosa','L\'incarico risponde a esigenze permanenti della squadriglia; il posto d\'azione è legato all\'impresa del momento','L\'incarico lo decide il capo reparto, il posto d\'azione la squadriglia','Il posto d\'azione è solo per i capi squadriglia'], a:1,
+  p:"Incarichi: cicala, mercurio, guardiano dell'angolo, liturgista, tesoriere… vanno tenuti per un periodo abbastanza lungo e sono proporzionati al sentiero. Posti d'azione: disegnatore, topografo… servono a realizzare l'impresa.",
+  f:'E/G art. 13'},
+ {t:'os', v:'L\'hike', a:1,
+  p:"È un'esperienza indispensabile in cui sperimentare lo scouting, fra la tappa della competenza e quella della responsabilità. Da soli o a coppie richiede responsabilità, autonomia, competenza, silenzio, riflessione e preghiera.",
+  f:'E/G art. 29'},
+ {q:'Chi entra in Alta squadriglia?',
+  o:['Tutti i capi e i vice capi squadriglia','Chi ha più specialità e brevetti','I ragazzi più grandi che ne sentono l\'esigenza, su invito dei capi reparto e dell\'assistente','Tutti quelli dell\'ultimo anno, automaticamente'], a:2,
+  p:"\"Non vi si accede né perché si è capo o vice capo squadriglia, né per meriti.\" È un ambiente per la ricerca della nuova identità dell'adolescente e non ha compiti di gestione del reparto.",
+  f:'E/G art. 22'},
+ {q:'Nel sentiero, che rapporto c\'è fra meta e impegno?',
+  o:['La meta è la prospettiva di cambiamento; gli impegni sono i passi concreti per andarci','Sono la stessa cosa','L\'impegno è il traguardo finale, la meta è un passo','Le mete le assegnano i capi, gli impegni la squadriglia'], a:0,
+  p:"La meta la intuisce e la definisce l'E/G, confrontandosi con i capi; l'impegno è \"il passo mediante il quale l'E/G cammina lungo il sentiero\".",
+  f:'E/G art. 32 e 33'},
+ {t:'os', v:'L\'avventura', a:1,
+  p:"Il Regolamento la mette fra gli strumenti del metodo: è \"l'esca educativa che spinge gli esploratori e le guide all'azione\". Il fine è costruire se stessi e scoprire il mondo e gli altri.",
+  f:'E/G art. 10'},
+ {q:'Cosa distingue una missione di squadriglia da un\'uscita?',
+  o:['La missione dura almeno tre giorni','Nella missione obiettivi e tecniche per raggiungerli sono indicati dai capi','Alla missione partecipano anche i capi','La missione si fa solo durante il campo estivo'], a:1,
+  p:"La missione è un'occasione privilegiata per vivere lo spirito del Motto, \"Sii preparato\". Serve anche per la specialità di squadriglia: una missione e due imprese nell'anno.",
+  f:'E/G art. 17 e 18'},
+ {q:'In staff: "Quest\'anno niente uscite di squadriglia con pernottamento, è troppo complicato". Cosa dice il Regolamento?',
+  o:['Va bene: sono facoltative','Sono parte essenziale del metodo: le difficoltà non giustificano la rinuncia','Si possono sostituire con le uscite di reparto','Servono solo per la specialità di squadriglia'], a:1,
+  p:"Nelle uscite senza capi i ragazzi, soprattutto i più grandi, mettono alla prova organizzazione, competenze e spirito scout: è lì che si conquistano autonomia e responsabilità.",
+  f:'E/G art. 17'},
+ {q:'Il gioco è un obiettivo o uno strumento?',
+  o:['Solo uno strumento per divertirsi','Un elemento del metodo con valore educativo, che in reparto diventa strumento (gioco avventuroso, grandi giochi)','Solo un obiettivo','Né l\'uno né l\'altro: è un momento di pausa'], a:1,
+  p:"Per il Patto associativo il gioco è un elemento del metodo e un \"momento educativo\": il ragazzo \"impara a riconoscere le regole e a rispettarle con lealtà\". Il Regolamento E/G lo chiama \"il mezzo per caratterizzare tutte le attività\". Il Manuale E/G spiega che gli elementi del metodo sono essi stessi valori e che ogni branca li traduce in strumenti.",
+  fonte:'Patto associativo, La scelta scout; Regolamento metodologico 2026, E/G art. 24; Manuale E/G, cap. 2.3'},
+ {q:'Il trapasso delle nozioni (i più grandi che insegnano ai più piccoli) è reso possibile soprattutto da…',
+  o:['La verticalità della squadriglia, che ha ragazzi di tutte le età','Le lezioni dei capi reparto','I campi di specialità regionali','Il manuale dell\'esploratore'], a:0,
+  p:"La squadriglia è composta da ragazzi di tutte le età: chi è più avanti nel sentiero insegna, e così cresce anche lui. Nella tappa della responsabilità il trapasso delle nozioni è uno degli strumenti indicati.",
+  f:'E/G art. 12 e 39'},
+ {q:'Dove si verificano gli incarichi di squadriglia?',
+  o:['Nel Consiglio di squadriglia','In staff, senza i ragazzi','Solo a fine anno dai capi reparto','Non si verificano'], a:0,
+  p:"Ogni impegno si verifica nella comunità in cui è stato vissuto: incarichi nel Consiglio di squadriglia, specialità e occasioni concrete nel Consiglio della Legge, posti d'azione anche in Alta squadriglia.",
+  f:'E/G art. 43'},
+ {q:'A cosa serve la vita all\'aperto in reparto?',
+  o:['A stare all\'aria aperta invece che in sede','A sperimentare le tecniche scout e lo scouting, in una dimensione di avventura','Solo a preparare il campo estivo','A fare attività fisica'], a:1,
+  p:"È palestra per situazioni sempre nuove che richiedono osservazione e adattamento, aiuta a valutare i rischi e i propri limiti, e insegna a valutare l'impatto ambientale della propria presenza. Per il Patto associativo, che la mette fra gli elementi del metodo, insegna \"il senso dell'essenziale e della semplicità\".",
+  fonte:'Regolamento metodologico 2026, E/G art. 25; Patto associativo, La scelta scout'},
+ {t:'os', v:'Il Consiglio capi', a:1,
+  p:"È il \"luogo privilegiato dove si vive la cogestione del reparto\": capi squadriglia e capi reparto leggono i bisogni del reparto, ne stabiliscono il programma e preparano il Consiglio della Legge.",
+  f:'E/G art. 21'},
+ {q:'Perché fare il capo squadriglia fa crescere, secondo il Regolamento?',
+  o:['Perché dà potere sugli altri','Perché educa alla responsabilità di persone e non soltanto di cose','Perché è un premio per i più bravi','Perché esonera dagli incarichi'], a:1,
+  p:"Il ruolo invita anche all'ascolto dei più piccoli e abitua a un'autorità vissuta come servizio. Il capo squadriglia è scelto dallo staff, sentito il Consiglio capi, fra chi cammina verso la tappa della responsabilità.",
+  f:'E/G art. 14'},
+ {t:'os', v:'Educazione alla cittadinanza', a:0,
+  p:"Sta fra i Contenuti della proposta educativa: ciò a cui si educa. Gli strumenti indicati sono le strutture di cogestione, i Consigli della Legge e di squadriglia, le imprese che lasciano un segno.",
+  f:'Capo III, E/G art. 7'},
+ {t:'os', v:'Educazione alla cura del Creato', a:0,
+  p:"È un contenuto della proposta educativa. Gli strumenti che la rendono concreta, dice il Regolamento, sono il sentiero, la vita all'aperto, l'impresa e il campo.",
+  f:'Capo III, E/G art. 9'},
+ {t:'os', v:'La cura di sé', a:0,
+  p:"Avere cura del proprio corpo e della propria salute, riposarsi, mangiare bene, saper affrontare la fatica: il Regolamento lo mette dentro \"salute e forza fisica\". Vita all'aperto, uscite e hike sono gli strumenti per allenarla.",
+  f:'Parte generale art. 12, c. 4'},
+ {t:'os', v:'La cura delle cose', a:0,
+  p:"È la \"relazione creativa con le cose\" dell'abilità manuale: valorizzare quello che si ha perché lo si sa usare. Gli strumenti sono il materiale e l'angolo di squadriglia, gli incarichi (come il guardiano dell'angolo) e le imprese.",
+  f:'Parte generale art. 12, c. 5; E/G art. 12 e 13'},
+ {t:'os', v:'La cura degli altri', a:0,
+  p:"È il servizio del prossimo. Gli strumenti sono la Buona Azione, il trapasso delle nozioni e il ruolo di capo squadriglia, che educa \"alla responsabilità di persone e non soltanto di cose\".",
+  f:'Parte generale art. 12; E/G art. 14 e 30'},
+ {t:'os', v:'La creatività', a:0,
+  p:"Fare le cose con le proprie mani \"stimola la creatività sia nelle progettazioni che nelle realizzazioni concrete\". La creatività è ciò che si vuole far crescere; l'impresa e le costruzioni sono i mezzi.",
+  f:'E/G art. 28'},
+ {t:'os', v:'L\'espressione', a:0,
+  p:"Come obiettivo è la capacità di esprimere se stessi, le proprie idee e le emozioni. Attenzione però: il Manuale E/G parla anche di \"espressione come strumento del metodo\", cioè le attività espressive (teatro, canto, giochi di ruolo). La capacità è l'obiettivo, l'attività è lo strumento. Discutetene!",
+  fonte:'Manuale della Branca E/G (2019), cap. 2'},
+ {t:'os', v:'La conoscenza del proprio corpo', a:0,
+  p:"Conoscere e saper usare il proprio corpo in movimento: coordinazione, equilibrio, orientamento nello spazio. Rientra nella \"salute e forza fisica\", che il Regolamento descrive come \"conoscenza\" e \"rapporto positivo con il proprio corpo\". Gli strumenti sono il gioco, i grandi giochi e la vita all'aperto.",
+  f:'Parte generale art. 12, c. 4'},
+ {q:'Secondo il Patto associativo, su cosa è "fondato" il metodo scout?',
+  o:['Sui quattro punti di B.-P.: formazione del carattere, abilità manuale, salute e forza fisica, servizio del prossimo','Su squadriglia, impresa, sentiero e specialità','Su Legge, Promessa, Motto e uniforme','Su gioco, avventura, natura e strada'], a:0,
+  p:"Il Patto distingue due livelli: il metodo è \"fondato\" sui quattro punti di B.-P. e \"si caratterizza\" per otto elementi. In tutto fanno 12 punti. Squadriglia, impresa e sentiero vengono dopo: sono gli strumenti della branca E/G.",
+  fonte:'Patto associativo, La scelta scout'},
+ {q:'Quale di questi NON è uno degli elementi che caratterizzano il metodo nel Patto associativo?',
+  o:['L\'impresa','La coeducazione','La fraternità internazionale','L\'autoeducazione'], a:0,
+  p:"Gli otto elementi sono: autoeducazione; esperienza e interdipendenza tra pensiero e azione; vita di gruppo e dimensione comunitaria; coeducazione; vita all'aperto; gioco; servizio; fraternità internazionale. L'impresa è uno strumento della branca E/G (Regolamento, E/G art. 27).",
+  fonte:'Patto associativo, La scelta scout'},
+ {q:'Autoeducazione: cosa dice il Patto associativo?',
+  o:['Il ragazzo si educa da solo, senza i capi','Il ragazzo è protagonista, anche se non l\'unico responsabile, della propria crescita; il capo offre mezzi e occasioni di scelta','Il capo decide il percorso, il ragazzo lo segue','Vale solo per i rover e le scolte'], a:1,
+  p:"Il capo agisce \"con intenzionalità educativa\", \"in un clima di reciproca fiducia e di serena testimonianza che evita ogni imposizione\". In reparto l'autoeducazione prende forma soprattutto nel sentiero, con mete e impegni scelti dall'E/G.",
+  fonte:'Patto associativo, La scelta scout'},
+ {q:'Cosa vuol dire "esperienza e interdipendenza tra pensiero e azione"?',
+  o:['Prima si studia la teoria, poi forse si fa','Si fanno attività concrete e il capo aiuta a rifletterci, per arrivare a valutazioni critiche e scelte autonome','Conta solo fare, la riflessione è tempo perso','Il capo pensa, i ragazzi eseguono'], a:1,
+  p:"Per il Patto \"lo scautismo è un metodo attivo\". Il Regolamento lo descrive come \"un percorso a spirale\": il pensiero diventa azione e, rileggendo l'esperienza, si torna al pensiero rinnovato. In reparto è il ciclo dell'impresa, dalla progettazione alla verifica.",
+  fonte:'Patto associativo, La scelta scout; Regolamento metodologico 2026, parte generale art. 2 e 36'},
+ {t:'em', v:'La vita di gruppo e la dimensione comunitaria', a:0,
+  p:"È uno degli elementi del Patto: \"il piccolo gruppo è laboratorio e palestra\" che \"educa a una cittadinanza responsabile\". In reparto si traduce negli strumenti della squadriglia, del reparto e dei consigli.",
+  fonte:'Patto associativo, La scelta scout'},
+ {t:'em', v:'La fraternità internazionale', a:0,
+  p:"È l'ultimo degli elementi del Patto: vivere il legame con gli scout di tutto il mondo, \"imparando ad essere cittadini del mondo e operatori di pace\".",
+  fonte:'Patto associativo, La scelta scout'},
+ {t:'em', v:'La coeducazione', a:0,
+  p:"È un elemento del metodo nel Patto (\"crescere insieme aiuta a scoprire ed accogliere la propria identità di donne e uomini\"). Il Regolamento precisa che è \"proposta come valore e utilizzata come strumento\": un buon esempio di elemento che è insieme valore e mezzo.",
+  fonte:'Patto associativo, La scelta scout; Regolamento metodologico 2026, parte generale art. 14'},
+ {t:'em', v:'La missione di squadriglia', a:1,
+  p:"È uno strumento della branca E/G: un'uscita in cui obiettivi e tecniche sono indicati dai capi. Traduce in reparto elementi del Patto come la vita all'aperto, la vita di gruppo e l'esperienza.",
+  fonte:'Regolamento metodologico 2026, E/G art. 17'},
+ {t:'em', v:'L\'Alta squadriglia', a:1,
+  p:"È uno strumento della branca E/G, un \"ambiente educativo\" per i più grandi del reparto. Traduce elementi del Patto come la vita di gruppo e l'autoeducazione.",
+  fonte:'Regolamento metodologico 2026, E/G art. 22'}
+];
+const L = ['A','B','C','D'];
+const BREVE = 15;
+let TIME = 30, name = '', mescola = true, tutte = false, N = BREVE;
+let ordine = [], idx = 0, score = 0, right = 0, timer = null, t0 = 0, cur = null;
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; };
+
+// Prepara la domanda corrente: le risposte delle domande a 4 opzioni vengono mescolate.
+function prepara(q){
+  if(q.t === 'os') return {q, testo:'Obiettivo o strumento?', voce:q.v, o:OS, a:q.a, two:true};
+  if(q.t === 'em') return {q, testo:'Elemento del metodo o strumento E/G?', voce:q.v, o:EM, a:q.a, two:true};
+  const perm = shuffle([0,1,2,3]);
+  return {q, testo:q.q, o:perm.map(i => q.o[i]), a:perm.indexOf(q.a), two:false};
+}
+
+function renderStart(){
+  app.innerHTML = `<section class="card">
+    <h1>Obiettivi e strumenti del metodo E/G</h1>
+    <p class="sub">Domande sul Patto associativo e sul Regolamento metodologico AGESCI (aggiornato al 2026). Dopo ogni risposta c'è la spiegazione con l'articolo: fermatevi a discuterne.</p>
+    <label for="f">Nome (o coppia di capi)</label><input type="text" id="f" maxlength="30" value="${esc(name)}" placeholder="Per esempio: Akela e Bagheera">
+    <label class="check"><input type="checkbox" id="tm" ${TIME?'checked':''}> Con il tempo (30 secondi a domanda)</label>
+    <label class="check"><input type="radio" name="n" id="n15" ${tutte?'':'checked'}> ${BREVE} domande a caso</label>
+    <label class="check"><input type="radio" name="n" id="nall" ${tutte?'checked':''}> Tutte le ${Q.length} domande</label>
+    <label class="check"><input type="checkbox" id="mx" ${mescola?'checked':''}> Domande in ordine casuale</label>
+    <div class="row"><button class="primary" id="go">Inizia</button></div>
+  </section>`;
+  document.getElementById('go').onclick = () => {
+    name = document.getElementById('f').value.trim();
+    TIME = document.getElementById('tm').checked ? 30 : 0;
+    mescola = document.getElementById('mx').checked;
+    tutte = document.getElementById('nall').checked;
+    const sel = tutte ? Q.map((_,i)=>i) : shuffle(Q.map((_,i)=>i)).slice(0, BREVE);
+    ordine = mescola ? shuffle(sel) : sel.sort((a,b)=>a-b);
+    N = ordine.length;
+    idx = 0; score = 0; right = 0;
+    play();
+  };
+}
+
+function play(){ cur = prepara(Q[ordine[idx]]); renderQuestion({phase:'play'}); startTimer(); }
+
+function startTimer(){
+  clearInterval(timer);
+  t0 = performance.now();
+  if(!TIME) return;
+  timer = setInterval(() => {
+    const left = Math.max(0, TIME - (performance.now()-t0)/1000);
+    const fill = document.getElementById('fill'), secs = document.getElementById('secs');
+    if(fill) fill.style.width = (left/TIME*100) + '%';
+    if(secs) secs.textContent = Math.ceil(left);
+    if(left <= 0){ clearInterval(timer); timeUp(); }
+  }, 100);
+}
+
+function renderQuestion(st){
+  const c = cur, reveal = st.phase === 'reveal', last = idx === N-1;
+  const opts = c.o.map((t,i) => {
+    let cls = 'opt c' + (c.two ? (i ? 1 : 3) : i);
+    if(reveal){ cls += i===c.a ? ' right' : (i===st.chosen ? ' wrong' : ' dim'); }
+    return `<button class="${cls}" data-i="${i}" ${reveal?'disabled':''}><span class="badge">${L[i]}</span><span>${esc(t)}</span></button>`;
+  }).join('');
+  let extra = '';
+  if(reveal){
+    const ok = st.chosen === c.a;
+    const msg = st.chosen===-1 ? `Tempo scaduto: era «${esc(c.o[c.a])}»` : ok ? (TIME ? `Giusto! +${st.points} punti` : 'Giusto!') : `No: era «${esc(c.o[c.a])}»`;
+    extra = `<div class="panel ${ok?'ok':'ko'}"><strong>${msg}</strong>
+      <p>${esc(c.q.p)}</p><p class="fonte">${esc(c.q.fonte || 'Regolamento metodologico 2026, ' + c.q.f)}</p>
+      <div class="row"><button class="primary" id="next">${last ? 'Vedi il risultato' : 'Avanti'}</button></div></div>`;
+  }
+  const timerBar = (!reveal && TIME) ? `<div class="bar" aria-hidden="true"><div id="fill"></div></div><div class="secs"><span id="secs">${TIME}</span> s</div>` : '';
+  app.innerHTML = `<div class="top"><span>Domanda ${idx+1} di ${N}</span><span>${TIME ? 'Punti: '+score : 'Giuste: '+right}</span></div>
+    <section class="card">
+      ${timerBar}
+      ${c.two ? `<span class="tag">${esc(c.testo)}</span><span class="voce">${esc(c.voce)}</span>` : `<h2 class="q">${esc(c.testo)}</h2>`}
+      <div class="opts${c.two?' two':''}">${opts}</div>
+      ${extra}
+    </section>`;
+  if(!reveal) app.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.i));
+  const next = document.getElementById('next'); if(next){ next.onclick = nextQ; next.focus(); }
+}
+
+function answer(i){
+  clearInterval(timer);
+  const ok = i === cur.a;
+  const left = TIME ? Math.max(0, TIME - (performance.now()-t0)/1000) : 0;
+  const points = ok ? (TIME ? Math.round(500 + 500*left/TIME) : 1) : 0;
+  score += points; if(ok) right++;
+  renderQuestion({phase:'reveal', chosen:i, points});
+}
+function timeUp(){ renderQuestion({phase:'reveal', chosen:-1, points:0}); }
+function nextQ(){
+  idx++;
+  if(idx >= N) renderEnd(); else play();
+}
+
+function renderEnd(){
+  const titolo = TIME ? `${score} punti` : `${right} su ${N}`;
+  app.innerHTML = `<section class="card center"><h1>${name ? esc(name)+': ' : ''}${titolo}</h1>
+    ${TIME ? `<p>Risposte giuste: ${right} su ${N}.</p>` : ''}
+    <p class="sub">Il metodo è fondato sui quattro punti di B.-P. e si caratterizza per otto elementi; ogni branca li traduce in strumenti, cioè le cose che facciamo per arrivarci.</p>
+    <div class="row" style="justify-content:center"><button class="primary" id="again">Rigioca</button></div></section>`;
+  document.getElementById('again').onclick = renderStart;
+}
+
+document.addEventListener('keydown', e => {
+  const b = app.querySelectorAll('.opt'); if(!b.length || b[0].disabled) return;
+  const k = e.key.toLowerCase();
+  let i = ['a','b','c','d'].indexOf(k); if(i < 0) i = ['1','2','3','4'].indexOf(k);
+  if(cur.two){ if(k === 'o') i = 0; if(k === 's') i = 1; }
+  if(i >= 0 && i < b.length) answer(i);
+});
+renderStart();
+</script>
+</body>
+</html>
