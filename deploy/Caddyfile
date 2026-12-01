@@ -1,0 +1,23 @@
+# /etc/caddy/Caddyfile sulla VPS (lo copia deploy.sh: modificare qui, non sul server)
+
+www.stefanovaleri.tech {
+	redir https://stefanovaleri.tech{uri} permanent
+}
+
+stefanovaleri.tech {
+	encode zstd gzip
+
+	# Server di gioco (Colyseus, servizio giochi): matchmaking HTTP e WebSocket
+	handle_path /gioco/* {
+		reverse_proxy 127.0.0.1:2567
+	}
+
+	# Pagine statiche (cartella sito/ del repo)
+	handle {
+		root * /var/www/stefanovaleri.tech
+		file_server
+	}
+
+	# Librerie e font hanno la versione nel nome: si possono tenere in cache a lungo
+	header /vendor/* Cache-Control "public, max-age=604800"
+}

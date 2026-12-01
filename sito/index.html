@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turni e giochi del reparto</title>
+<meta name="description" content="I turni delle squadriglie e i giochi del reparto, dal telefono.">
+<meta name="theme-color" content="#462678">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="vendor/fonts/roboto.css">
+<link rel="stylesheet" href="vendor/fonts/roboto-slab.css">
+<style>
+  :root {
+    --viola: #462678; --viola-scuro: #211638; --viola-medio: #6B478D; --lilla: #AEB0D9;
+    --verde: #21A067; --sfondo: #ECE9E6; --carta: #FFFFFF; --testo: #211638; --tenue: #5d5470;
+    --ombra: 0 1px 2px rgba(33, 22, 56, .08), 0 4px 14px rgba(33, 22, 56, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sfondo: #16101f; --carta: #241a33; --testo: #f1edf7; --tenue: #b4abc4;
+      --ombra: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--sfondo); color: var(--testo);
+    font: 16px/1.45 Roboto, Tahoma, sans-serif; -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    background: var(--viola); color: #fff; padding: 28px 16px 56px; text-align: center;
+    padding-top: max(28px, env(safe-area-inset-top));
+  }
+  .logo { width: 64px; height: 64px; margin: 0 auto 12px; background: #fff; border-radius: 50%; display: grid; place-items: center; }
+  .logo img { width: 40px; height: auto; }
+  h1 { font: 700 1.6rem/1.2 "Roboto Slab", Tahoma, serif; margin: 0; }
+  header p { margin: 6px 0 0; color: var(--lilla); }
+  main { max-width: 520px; margin: -36px auto 0; padding: 0 16px 32px; display: grid; gap: 12px; }
+  a.voce {
+    display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 76px;
+    background: var(--carta); color: inherit; text-decoration: none; border-radius: 14px;
+    box-shadow: var(--ombra); border-left: 6px solid var(--colore);
+    transition: transform .12s ease;
+  }
+  a.voce:active { transform: scale(.98); }
+  a.voce:focus-visible { outline: 3px solid var(--lilla); outline-offset: 2px; }
+  .icona {
+    flex: 0 0 48px; height: 48px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 1.7rem; background: color-mix(in srgb, var(--colore) 16%, transparent);
+  }
+  .nome { font: 700 1.1rem/1.25 "Roboto Slab", Tahoma, serif; display: block; }
+  .desc { font-size: .9rem; color: var(--tenue); display: block; margin-top: 2px; }
+  .freccia { margin-left: auto; color: var(--tenue); font-size: 1.4rem; }
+  h2 {
+    font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--verde);
+    margin: 14px 4px 0;
+  }
+  footer { text-align: center; color: var(--tenue); font-size: .8rem; padding: 0 16px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="logo.png" alt="AGESCI" onerror="this.outerHTML='⚜️'"></div>
+  <h1>Turni e giochi</h1>
+  <p>Reparto · Esploratori e Guide</p>
+</header>
+<main>
+  <a class="voce" href="turni/" style="--colore:#462678">
+    <span class="icona" aria-hidden="true">🧹</span>
+    <span><span class="nome">Turni squadriglie</span><span class="desc">Il prossimo appuntamento e i turni della riunione</span></span>
+    <span class="freccia" aria-hidden="true">›</span>
+  </a>
+
+  <h2>Giochi</h2>
+  <a class="voce" href="impostore/" style="--colore:#d9a400">
+    <span class="icona" aria-hidden="true">🕵️</span>
+    <span><span class="nome">L'impostore</span><span class="desc">Chi non ha visto l'immagine segreta?</span></span>
+    <span class="freccia" aria-hidden="true">›</span>
+  </a>
+  <a class="voce" href="parole/" style="--colore:#2f6fd6">
+    <span class="icona" aria-hidden="true">🗝️</span>
+    <span><span class="nome">Pista segreta</span><span class="desc">Parole a squadre: giallo contro blu</span></span>
+    <span class="freccia" aria-hidden="true">›</span>
+  </a>
+  <a class="voce" href="bugia/" style="--colore:#E74030">
+    <span class="icona" aria-hidden="true">🤥</span>
+    <span><span class="nome">Due verità e una bugia</span><span class="desc">Scova la bugia degli altri</span></span>
+    <span class="freccia" aria-hidden="true">›</span>
+  </a>
+
+  <h2>Quiz</h2>
+  <a class="voce" href="quiz/" style="--colore:#21A067">
+    <span class="icona" aria-hidden="true">❓</span>
+    <span><span class="nome">Il ruolo del capo squadriglia</span><span class="desc">Quanto conosci il tuo compito?</span></span>
+    <span class="freccia" aria-hidden="true">›</span>
+  </a>
+</main>
+<footer>Si usa dal telefono, senza registrazione.</footer>
+</body>
+</html>

@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#462678">
 <title>Turni Squadriglie</title>
-<link rel="icon" href="logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../logo.png">
+<link rel="stylesheet" href="../vendor/fonts/roboto.css">
+<link rel="stylesheet" href="../vendor/fonts/roboto-slab.css">
 <style>
   /* Palette dal Manuale Immagine Coordinata AGESCI 2016 */
   :root {
@@ -99,7 +98,7 @@
 <div class="band"></div>
 <main>
   <header>
-    <div class="logo-chip"><img src="logo.png" alt="AGESCI" onerror="this.outerHTML='⚜️'"></div>
+    <div class="logo-chip"><img src="../logo.png" alt="AGESCI" onerror="this.outerHTML='⚜️'"></div>
     <div>
       <h1>Turni Squadriglie</h1>
       <p id="reparto"></p>
@@ -124,7 +123,7 @@ const REPARTO = "";
 
 // Emblema AGESCI al centro della ruota e nell'intestazione. Il manuale non permette
 // di modificarne forma o colori e chiede uno sfondo neutro: per questo sta su bianco.
-const LOGO = "logo.png";
+const LOGO = "../logo.png";
 
 // I turni partono dalla prima riunione a partire da INIZIO_TURNI (AAAA-MM-GG):
 // le riunioni precedenti restano in elenco ma senza turni. A quella riunione

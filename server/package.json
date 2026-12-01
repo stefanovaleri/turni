@@ -1,0 +1,19 @@
+{
+  "name": "giochi-server",
+  "version": "1.0.0",
+  "description": "Server di gioco (Colyseus) per stefanovaleri.tech",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node test/impostore.mjs"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@colyseus/core": "^0.18.30",
+    "@colyseus/ws-transport": "^0.18.5"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "^0.18.10"
+  }
+}

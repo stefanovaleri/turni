@@ -1,6 +1,6 @@
 # Turni Squadriglie
 
-Pagina web (`index.html`) che mostra il prossimo appuntamento del reparto: per
+Pagina web (`sito/turni/index.html`) che mostra il prossimo appuntamento del reparto: per
 le riunioni una ruota con i turni delle squadriglie, per gli altri eventi
 (uscite, giorni senza attività, fiere…) l'evento al posto dei turni. Il
 calendario sta in un Google Sheet; la rotazione si calcola da sola.
@@ -41,11 +41,11 @@ riunione salta, cambiala in `NO ATTIVITÀ` (o toglila) *prima* che avvenga.
 1. **Google Sheet**: crea il foglio come sopra (o importa `calendario.csv`).
 2. **Pubblicalo**: File → Condividi → Pubblica sul web → scegli il foglio →
    formato *Valori separati da virgola (.csv)* → Pubblica. Copia il link.
-3. Incolla il link in `index.html`, nella costante `SHEET_CSV_URL`. Se resta
+3. Incolla il link in `sito/turni/index.html`, nella costante `SHEET_CSV_URL`. Se resta
    vuota, la pagina legge `calendario.csv` dal sito stesso.
 4. Per cambiare nomi, icone, colori o ordine di squadriglie/turni modifica
    `SQUADRIGLIE` e `TURNI` (stesso numero di elementi).
-5. Il logo al centro della ruota è `logo.png` (logo AGESCI dal sito
+5. Il logo al centro della ruota è `sito/logo.png` (logo AGESCI dal sito
    agesci.it); se manca si vede il giglio ⚜️.
 
 Grafica secondo il *Manuale Immagine Coordinata AGESCI 2016*: palette viola
@@ -56,16 +56,23 @@ La ruota gira all'apertura della pagina e si ferma sui turni della prossima
 riunione; si può rigirare toccandola, o toccando un appuntamento nell'elenco.
 Per vedere la pagina come apparirà in un altro giorno: `?oggi=2026-10-30`.
 
-## Pubblicazione (GitHub Pages, gratis)
+## Pubblicazione
 
-1. Crea un repository su GitHub e carica `index.html`, `logo.png` e
-   `calendario.csv`.
-2. Settings → Pages → Branch `main`, cartella `/` → Save.
-3. Il link `https://<utente>.github.io/<repo>/` è quello da dare ai
-   capisquadriglia (dal telefono: "Aggiungi a schermata Home").
+Il sito è su **https://stefanovaleri.tech/**: la pagina iniziale porta ai turni
+(`/turni/`), ai giochi (`/impostore/`, `/parole/`, `/bugia/`) e al quiz
+(`/quiz/`). I vecchi indirizzi su GitHub Pages rimandano lì da soli.
+
+- `sito/`: le pagine, con librerie e font in `sito/vendor/` (nessun servizio esterno).
+- `server/`: il server di gioco (Node.js + Colyseus) per le partite in rete.
+- `deploy/`: configurazione di Caddy e del servizio `giochi` sulla VPS.
+
+Per pubblicare: `./deploy.sh` (copia tutto con `rsync`; il server di gioco si
+riavvia solo se è cambiato, perché il riavvio chiude le partite in corso).
 
 ## Prova in locale
 
 ```sh
-python3 -m http.server 8000   # poi apri http://localhost:8000
+cd server && npm install && npm start      # server di gioco su localhost:2567
+cd sito && python3 -m http.server 8000     # poi apri http://localhost:8000
+cd server && npm test                      # partita di prova con 3 giocatori simulati
 ```

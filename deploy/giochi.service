@@ -1,0 +1,20 @@
+# /etc/systemd/system/giochi.service sulla VPS (lo copia deploy.sh)
+[Unit]
+Description=Server di gioco (Colyseus) per stefanovaleri.tech
+After=network.target
+
+[Service]
+User=giochi
+Group=giochi
+WorkingDirectory=/opt/giochi/server
+ExecStart=/usr/bin/node src/index.js
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=2567
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

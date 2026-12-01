@@ -6,9 +6,8 @@
 <meta name="theme-color" content="#1c1a24">
 <title>L'impostore</title>
 <link rel="icon" href="../logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/fonts/roboto.css">
+<link rel="stylesheet" href="../vendor/fonts/special-elite.css">
 <style>
   /* Stile "fascicolo da detective": scrivania scura, schede di carta, macchina da scrivere, timbri */
   :root {
@@ -171,376 +170,111 @@
   <noscript>Per giocare serve JavaScript.</noscript>
 </main>
 
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="../vendor/colyseus-0.18.10.js"></script>
+<script src="../vendor/qrcode-1.4.4.min.js"></script>
 <script>
 "use strict";
 // ---------------------------------------------------------------------------
-// L'impostore: tutti vedono la stessa immagine, tranne uno che ne vede una
-// simile ma diversa (e non sa di essere l'impostore). A turno ognuno dice una
-// parola, poi si vota chi è l'impostore.
+// L'impostore: tutti vedono la stessa immagine, tranne uno che non la vede
+// (e sa di essere l'impostore). A turno ognuno dice una parola, poi si vota
+// chi è l'impostore.
 //
-// Il telefono del capo partita tiene lo stato e manda a ognuno una vista che
-// contiene solo la sua immagine, finché non si svela. I messaggi passano da un
-// broker MQTT pubblico (vedi "Rete").
+// La partita vive sul server di gioco (server/src/impostore.js, Colyseus):
+// il server tiene lo stato e manda a ognuno una vista che contiene solo la sua
+// immagine, finché non si svela. Questa pagina disegna la vista e manda i
+// comandi. Il capo partita è chi l'ha creata: se resta scollegato a lungo, il
+// ruolo passa a un altro giocatore.
 // ---------------------------------------------------------------------------
-const RADICE = "agesci-turni/impostore/v1/";
-const BROKER = ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"];
-const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const SERVER = ["localhost", "127.0.0.1"].includes(location.hostname)
+  ? `http://${location.hostname}:2567`       // prova in locale
+  : location.origin + "/gioco";
 const MAX_NOME = 20, MAX_PAROLA = 24, MIN_GIOCATORI = 3;
-
-// Le immagini segrete (scritte a coppie per tema, ma ognuna vale da sola).
-const IMMAGINI = [
-  [["🏕️", "Tenda"], ["🛖", "Capanna"]],
-  [["🎒", "Zaino"], ["🧳", "Valigia"]],
-  [["🧭", "Bussola"], ["⌚", "Orologio"]],
-  [["🛶", "Canoa"], ["⛵", "Barca a vela"]],
-  [["🔦", "Torcia"], ["🕯️", "Candela"]],
-  [["🗺️", "Mappa"], ["📖", "Libro"]],
-  [["🥾", "Scarponi"], ["👟", "Scarpe da ginnastica"]],
-  [["🪓", "Accetta"], ["🔨", "Martello"]],
-  [["🌲", "Abete"], ["🌴", "Palma"]],
-  [["🏔️", "Montagna"], ["🌋", "Vulcano"]],
-  [["🌙", "Luna"], ["☀️", "Sole"]],
-  [["🌧️", "Pioggia"], ["❄️", "Neve"]],
-  [["🐺", "Lupo"], ["🦊", "Volpe"]],
-  [["🦉", "Gufo"], ["🦅", "Aquila"]],
-  [["🐻", "Orso"], ["🐼", "Panda"]],
-  [["🐝", "Ape"], ["🦋", "Farfalla"]],
-  [["🐍", "Serpente"], ["🐛", "Bruco"]],
-  [["🐟", "Pesce"], ["🐬", "Delfino"]],
-  [["🦆", "Anatra"], ["🐔", "Gallina"]],
-  [["🌻", "Girasole"], ["🌹", "Rosa"]],
-  [["🍕", "Pizza"], ["🍔", "Hamburger"]],
-  [["🍝", "Spaghetti"], ["🍚", "Riso"]],
-  [["🍦", "Gelato"], ["🍫", "Cioccolato"]],
-  [["🍎", "Mela"], ["🍐", "Pera"]],
-  [["🚂", "Treno"], ["🚌", "Pullman"]],
-  [["🚲", "Bicicletta"], ["🛴", "Monopattino"]],
-  [["⚽", "Calcio"], ["🏀", "Pallacanestro"]],
-  [["🎸", "Chitarra"], ["🎻", "Violino"]],
-  [["🏰", "Castello"], ["⛪", "Chiesa"]],
-  [["🧤", "Guanti"], ["🧦", "Calzini"]],
-].flat().map(([emoji, nome]) => ({ emoji, nome }));
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const leggi = (k, area = localStorage) => { try { return JSON.parse(area.getItem(k)); } catch { return null; } };
 const scrivi = (k, v, area = localStorage) => { try { v == null ? area.removeItem(k) : area.setItem(k, JSON.stringify(v)); } catch {} };
-const mescola = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const caso = n => Math.floor(Math.random() * n);
-const nuovoCodice = () => Array.from({ length: 4 }, () => ALFABETO[caso(ALFABETO.length)]).join("");
 const pulisci = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-const normale = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+const normale = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 
 let mioId = leggi("impostore-id");
 if (!mioId) { mioId = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)); scrivi("impostore-id", mioId); }
 let mioNome = leggi("impostore-nome") || "";
 
-let ruolo = null;          // null (schermata iniziale) | "host" | "ospite"
+let ruolo = null;          // null (schermata iniziale) | "host" (capo partita) | "ospite"
 let codice = null;
-let rete = "attesa";       // "ok" | "attesa" | "persa" | "assente"
-let vista = null;          // ultima vista ricevuta (o calcolata, per l'host)
+let rete = "attesa";       // "ok" | "attesa" | "persa" | "assente" (partita non trovata) | "chiusa"
+let vista = null;          // ultima vista ricevuta dal server
 let bozzaHome = { nome: mioNome, codice: "" };
 let bozzaParola = "";
 let scoperta = null;       // numero del round in cui ho scoperto la carta
 
-// ------------------------------- Host ---------------------------------------
-let S = null;              // stato completo della partita (solo sull'host)
-const visti = new Map();   // id giocatore -> ultimo segnale ricevuto (ms)
-const SCADENZA = 15000;    // senza segnali per 15 s, il giocatore è scollegato
-let timerSvela = null, wakeLock = null;
+// ------------------------------- Rete ---------------------------------------
+const cliente = new Colyseus.Client(SERVER);
+let stanza = null, uscendo = false, timerRiprova = null;
 
-function online() {
-  const s = new Set([mioId]), ora = Date.now();
-  for (const [id, t] of visti) if (ora - t < SCADENZA) s.add(id);
-  return s;
-}
-function salvaHost() { S.t = Date.now(); scrivi("impostore-host", S); }
-const diTurno = () => S.fase === "indizi" ? S.ordine[S.turno] : null;
-function immagineDi(id) {
-  if (!S.ordine.includes(id)) return null;
-  return id === S.imp ? { imp: true } : IMMAGINI[S.img];   // l'impostore non ha l'immagine
-}
-
-function vistaPer(id) {
-  const on = online();
-  const v = {
-    codice: S.codice, fase: S.fase, io: id, host: mioId, round: S.round,
-    giocatori: Object.entries(S.giocatori).map(([gid, g]) => ({
-      id: gid, nome: g.nome, punti: g.punti, online: on.has(gid),
-      inRound: S.ordine.includes(gid), votato: S.fase === "voto" && gid in S.voti,
-    })),
-    ordine: S.ordine, turno: diTurno(), indizi: S.indizi,
-    mia: S.fase === "indizi" || S.fase === "voto" ? immagineDi(id) : null,
-    mioVoto: S.voti[id] ?? null, svela: null,
-  };
-  if (S.fase === "svela") {
-    v.svela = { imp: S.imp, ciurma: IMMAGINI[S.img], voti: S.voti, preso: S.preso, guadagni: S.guadagni };
+// Entra nella partita cod, o ne crea una nuova se cod è null.
+async function entra(cod) {
+  clearTimeout(timerRiprova);
+  ruolo ??= cod ? "ospite" : "host";
+  if (cod) codice = cod;
+  rete = "attesa"; render();
+  let s;
+  try {
+    const opz = { pid: mioId, nome: mioNome };
+    s = cod ? await cliente.joinById(cod, opz) : await cliente.create("impostore", opz);
+  } catch (e) {
+    if (e?.code === 522) { rete = "assente"; scrivi("impostore-ultima", null); }   // codice sbagliato o partita finita
+    else { rete = "persa"; timerRiprova = setTimeout(() => entra(cod), 3000); }    // server non raggiungibile: riprovo
+    render();
+    return;
   }
-  return v;
-}
-
-function trasmetti() {
-  salvaHost();
-  for (const id of online()) if (id !== mioId) manda(id);
-  vista = vistaPer(mioId);
+  stanza = s; codice = s.roomId;
+  scrivi("impostore-ruolo", { codice }, sessionStorage);
+  scrivi("impostore-ultima", { codice, t: Date.now() });
+  history.replaceState(null, "", location.pathname + "?p=" + codice);
+  s.onMessage("stato", v => {
+    if (stanza !== s) return;
+    vista = v; ruolo = v.host === v.io ? "host" : "ospite"; rete = "ok";
+    render();
+  });
+  s.onMessage("chiusa", () => { if (stanza === s) chiusa(); });
+  s.onDrop(() => { if (stanza === s) { rete = "persa"; render(); } });
+  s.onReconnect(() => { if (stanza === s) { rete = "ok"; render(); } });
+  s.onLeave(() => {
+    if (stanza !== s || uscendo || rete === "chiusa") return;
+    // La riconnessione automatica non è riuscita: rientro con lo stesso id e ritrovo il mio posto.
+    stanza = null; rete = "persa"; render();
+    timerRiprova = setTimeout(() => entra(codice), 2000);
+  });
   render();
 }
 
-function nuovoRound() {
-  const presenti = [...online()].filter(id => S.giocatori[id]);
-  if (presenti.length < MIN_GIOCATORI) return false;
-  let libere = IMMAGINI.map((_, i) => i).filter(i => !S.usate.includes(i));
-  if (!libere.length) { S.usate = []; libere = IMMAGINI.map((_, i) => i); }
-  S.img = libere[caso(libere.length)];
-  S.usate.push(S.img);
-  S.ordine = mescola(presenti);
-  S.imp = S.ordine[caso(S.ordine.length)];
-  if (S.ordine[0] === S.imp) {   // l'impostore non parla mai per primo
-    const j = 1 + caso(S.ordine.length - 1);
-    [S.ordine[0], S.ordine[j]] = [S.ordine[j], S.ordine[0]];
-  }
-  S.turno = 0; S.indizi = []; S.voti = {}; S.preso = null; S.guadagni = {};
-  S.round++;
-  S.fase = "indizi";
-  return true;
-}
-
-function prossimoIndizio() {
-  S.turno++;
-  if (S.turno >= S.ordine.length) { S.fase = "voto"; controllaVoti(); }
-}
-
-function svela() {
-  clearTimeout(timerSvela);
-  if (S.fase !== "voto") return;
-  const conta = {};
-  for (const [v, x] of Object.entries(S.voti)) if (S.giocatori[v]) conta[x] = (conta[x] || 0) + 1;
-  const max = Math.max(0, ...Object.values(conta));
-  const primi = Object.keys(conta).filter(k => conta[k] === max);
-  S.preso = max > 0 && primi.length === 1 && primi[0] === S.imp;
-  S.guadagni = {};
-  const dai = (id, n) => { if (S.giocatori[id]) { S.giocatori[id].punti += n; S.guadagni[id] = (S.guadagni[id] || 0) + n; } };
-  for (const [v, x] of Object.entries(S.voti)) if (v !== S.imp && x === S.imp) dai(v, 1);   // ha votato l'impostore
-  if (!S.preso) dai(S.imp, 2);                                                               // l'impostore l'ha fatta franca
-  S.fase = "svela";
-}
-
-function controllaVoti() {
-  clearTimeout(timerSvela);
-  if (S.fase !== "voto") return;
-  const on = online();
-  const elettori = S.ordine.filter(id => on.has(id) && S.giocatori[id]);
-  if (elettori.length && elettori.every(id => id in S.voti)) {
-    timerSvela = setTimeout(() => { if (S.fase === "voto") { svela(); trasmetti(); } }, 2000);
-  }
-}
-
-// Azioni dei giocatori (anche dell'host stesso). Restituisce true se lo stato è cambiato.
-function azione(id, m) {
-  const g = S.giocatori[id];
-  if (!g || !m) return false;
-  const capo = id === mioId;
-  switch (m.t) {
-    case "indizio": {
-      if (id !== diTurno()) return false;
-      const p = pulisci(m.p, MAX_PAROLA);
-      if (!p) return false;
-      // Niente parole già dette (non si controlla il nome dell'immagine: rifiutarlo all'impostore gliela svelerebbe).
-      if (S.indizi.some(x => normale(x.p) === normale(p))) return false;
-      S.indizi.push({ id, p });
-      prossimoIndizio();
-      return true;
-    }
-    case "voto": {
-      if (S.fase !== "voto" || !S.ordine.includes(id)) return false;
-      if (m.id === id || !S.ordine.includes(m.id)) return false;
-      S.voti[id] = m.id;
-      controllaVoti();
-      return true;
-    }
-    case "inizia": {
-      if (!capo || !["lobby", "svela"].includes(S.fase)) return false;
-      if (S.fase === "lobby") for (const k in S.giocatori) S.giocatori[k].punti = 0;
-      return nuovoRound();
-    }
-    case "salta":
-      if (!capo || S.fase !== "indizi") return false;
-      prossimoIndizio();
-      return true;
-    case "vota":
-      if (!capo || S.fase !== "indizi") return false;
-      S.fase = "voto";
-      controllaVoti();
-      return true;
-    case "svela":
-      if (!capo) return false;
-      svela();
-      return true;
-    case "fine":
-      if (!capo || S.fase !== "svela") return false;
-      S.fase = "fine";
-      return true;
-    case "ancora":
-      if (!capo || S.fase !== "fine") return false;
-      for (const k in S.giocatori) S.giocatori[k].punti = 0;
-      Object.assign(S, { fase: "lobby", round: 0, ordine: [], indizi: [], voti: {} });
-      return true;
-    case "rimuovi": {
-      if (!capo || m.id === mioId || online().has(m.id)) return false;
-      if (S.fase === "indizi" || S.fase === "voto") return false;
-      delete S.giocatori[m.id];
-      return true;
-    }
-  }
-  return false;
-}
-
-// ------------------------------- Rete ---------------------------------------
-// Tutti si collegano a un broker MQTT pubblico via WebSocket sicuro: funziona
-// anche tra telefoni su reti diverse (4G, Wi-Fi), dove il collegamento diretto
-// WebRTC spesso non passa. Il capo partita ascolta su ".../capo", ogni
-// giocatore riceve la sua vista su ".../g/<id>".
-let cliente = null, iBroker = 0, timerBroker = null;
-const tCapo = () => RADICE + codice + "/capo";
-const tGioc = id => RADICE + codice + "/g/" + id;
-const tPresenza = () => RADICE + codice + "/presenza";
-
-function collegaBroker(will, suConnesso, suMessaggio) {
-  clearTimeout(timerBroker);
-  try { cliente?.end(true); } catch {}
-  const c = mqtt.connect(BROKER[iBroker % BROKER.length], {
-    clientId: "turni-" + Math.random().toString(36).slice(2, 12), clean: true,
-    keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, will,
-  });
-  cliente = c;
-  let maiCollegato = true;
-  // Se il broker non risponde entro 12 s, provo il successivo.
-  timerBroker = setTimeout(() => { if (maiCollegato && cliente === c) { iBroker++; collegaBroker(will, suConnesso, suMessaggio); } }, 12000);
-  c.on("connect", () => { if (cliente !== c) return; maiCollegato = false; clearTimeout(timerBroker); suConnesso(c); });
-  c.on("message", (topic, buf) => {
-    if (cliente !== c) return;
-    let m; try { m = JSON.parse(buf.toString()); } catch { m = null; }
-    suMessaggio(topic, m);
-  });
-  c.on("offline", () => { if (cliente !== c) return; rete = "persa"; render(); });
-}
-const pubblica = (topic, m, o = {}) => { if (cliente?.connected) cliente.publish(topic, typeof m === "string" ? m : JSON.stringify(m), { qos: 1, ...o }); };
-
-// ------------------------------- Host: rete ---------------------------------
-let ultimiOnline = "";
-function manda(id) { pubblica(tGioc(id), { t: "stato", s: vistaPer(id) }); }
-
-function daOspite(m) {
-  if (!m || typeof m !== "object") return;
-  const id = pulisci(m.da, 64);   // mittente
-  if (!id || id === mioId) return;
-  if (m.t === "ciao") {
-    const nome = pulisci(m.nome, MAX_NOME);
-    if (!nome) return;
-    const era = online().has(id);
-    visti.set(id, Date.now());
-    const g = S.giocatori[id];
-    if (!g || !era || g.nome !== nome) {
-      if (g) g.nome = nome; else S.giocatori[id] = { nome, punti: 0 };
-      controllaVoti();
-      trasmetti();
-    } else if (m.serve) manda(id);
-    return;
-  }
-  if (m.t === "bye") { visti.delete(id); controllaVoti(); trasmetti(); return; }
-  if (!online().has(id)) return;   // deve prima presentarsi con "ciao"
-  visti.set(id, Date.now());
-  if (azione(id, m)) trasmetti();
-}
-
-function apriHost() {
-  rete = "attesa"; render();
-  collegaBroker({ topic: tPresenza(), payload: JSON.stringify({ on: false }), qos: 1, retain: true },
-    c => {
-      rete = "ok";
-      c.subscribe(tCapo(), { qos: 1 });
-      pubblica(tPresenza(), { on: true }, { retain: true });
-      trasmetti();
-    },
-    (topic, m) => { if (topic === tCapo()) daOspite(m); });
-  // Chi non manda segnali da un po' è considerato scollegato.
-  setInterval(() => {
-    const k = [...online()].sort().join();
-    if (k !== ultimiOnline) { ultimiOnline = k; controllaVoti(); trasmetti(); }
-  }, 3000);
-}
-
-function avviaHost(salvato) {
-  ruolo = "host";
-  if (salvato) { S = salvato; codice = S.codice; }
-  else {
-    codice = nuovoCodice();
-    S = { codice, fase: "lobby", giocatori: {}, round: 0, usate: [], img: 0, imp: null,
-          ordine: [], turno: 0, indizi: [], voti: {}, preso: null, guadagni: {} };
-  }
-  S.giocatori[mioId] ??= { nome: mioNome, punti: 0 };
-  S.giocatori[mioId].nome = mioNome;
-  scrivi("impostore-ruolo", { ruolo, codice }, sessionStorage);
-  history.replaceState(null, "", location.pathname);
-  tieniAcceso();
-  apriHost();
-  trasmetti();
-}
-
-async function tieniAcceso() {
-  try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch {}
-}
-
-// ------------------------------ Ospite --------------------------------------
-let ricevuto = false, collegatoAlle = 0, hostPresente = null;
-
-function ciao() {
-  pubblica(tCapo(), { t: "ciao", da: mioId, nome: mioNome, serve: !ricevuto });
-  // Nessuna notizia del capo partita dopo qualche secondo: la partita non c'è (o il suo telefono è spento).
-  if (!ricevuto && hostPresente !== true && collegatoAlle && Date.now() - collegatoAlle > 6000 && rete !== "assente") { rete = "assente"; render(); }
-}
-
-function avviaOspite(cod) {
-  ruolo = "ospite"; codice = cod; rete = "attesa";
-  scrivi("impostore-ruolo", { ruolo, codice }, sessionStorage);
-  history.replaceState(null, "", location.pathname + "?p=" + codice);
-  collegaBroker({ topic: tCapo(), payload: JSON.stringify({ t: "bye", da: mioId }), qos: 1, retain: false },
-    c => {
-      ricevuto = false; collegatoAlle = Date.now();
-      if (rete !== "assente") rete = "attesa";
-      c.subscribe([tGioc(mioId), tPresenza()], { qos: 1 }, () => ciao());
-      setTimeout(ciao, 6500);   // per accorgersi presto se la partita non c'è
-      render();
-    },
-    (topic, m) => {
-      if (topic === tPresenza()) {
-        hostPresente = !!m?.on;
-        if (!hostPresente) { ricevuto = false; rete = "assente"; render(); }
-        else if (rete === "assente") { rete = "attesa"; render(); ciao(); }
-      } else if (topic === tGioc(mioId) && m?.t === "stato") {
-        ricevuto = true; hostPresente = true; rete = "ok"; vista = m.s;
-        render();
-      }
-    });
-  setInterval(ciao, 4000);
+function chiusa() {
+  rete = "chiusa"; vista = null; stanza = null;
+  scrivi("impostore-ruolo", null, sessionStorage);
+  scrivi("impostore-ultima", null);
   render();
 }
 
 // ------------------------------ Comandi -------------------------------------
 function invia(m) {
-  if (ruolo === "host") { if (azione(mioId, m)) trasmetti(); }
-  else if (cliente?.connected) pubblica(tCapo(), { ...m, da: mioId });
-  else alert("Non sei collegato alla partita: aspetta qualche secondo e riprova.");
+  if (!stanza || rete !== "ok") { alert("Non sei collegato alla partita: aspetta qualche secondo e riprova."); return; }
+  const { t, ...resto } = m;
+  stanza.send(t, resto);
 }
 
 function esci() {
-  if (ruolo === "host" && !confirm("Chiudere la partita? Gli altri verranno scollegati.")) return;
-  if (ruolo === "host") { scrivi("impostore-host", null); pubblica(tPresenza(), { on: false }, { retain: true }); }
+  const capo = ruolo === "host";
+  if (capo && !confirm("Chiudere la partita? Gli altri verranno scollegati.")) return;
+  uscendo = true;
   scrivi("impostore-ruolo", null, sessionStorage);
+  scrivi("impostore-ultima", null);
   const via = () => { location.href = location.pathname; };
-  if (cliente?.connected) { cliente.end(false, {}, via); setTimeout(via, 1500); } else via();
+  if (!stanza) return via();
+  stanza.send(capo ? "chiudi" : "esci");
+  setTimeout(() => Promise.resolve(stanza?.leave()).finally(via), 200);
+  setTimeout(via, 1500);
 }
 
 function linkInvito() { return location.origin + location.pathname + "?p=" + codice; }
@@ -574,14 +308,15 @@ document.addEventListener("click", e => {
     const nome = pulisci(bozzaHome.nome, MAX_NOME);
     if (!nome) { alert("Scrivi il tuo nome."); $("#nome")?.focus(); return; }
     mioNome = nome; scrivi("impostore-nome", nome);
-    if (act === "crea") avviaHost(null);
-    else if (act === "riprendi") avviaHost(leggi("impostore-host"));
+    if (act === "crea") entra(null);
+    else if (act === "riprendi") entra(leggi("impostore-ultima")?.codice);
     else {
       const cod = pulisci(bozzaHome.codice, 8).toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (cod.length !== 4) { alert("Il codice della partita ha 4 caratteri."); $("#cod")?.focus(); return; }
-      avviaOspite(cod);
+      entra(cod);
     }
-  } else if (act === "carta") { scoperta = scoperta === vista?.round ? null : vista?.round; render(); }
+  } else if (act === "home") location.href = location.pathname;
+  else if (act === "carta") { scoperta = scoperta === vista?.round ? null : vista?.round; render(); }
   else if (act === "parola") mandaParola();
   else if (act === "voto") invia({ t: "voto", id: b.dataset.id });
   else if (act === "rimuovi") invia({ t: "rimuovi", id: b.dataset.id });
@@ -595,11 +330,9 @@ document.addEventListener("click", e => {
   }
 });
 
+// Tornando sulla pagina dopo averla lasciata in background, se la stanza è persa ci rientro subito.
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") return;
-  if (cliente && !cliente.connected) cliente.reconnect();
-  if (ruolo === "ospite") ciao();
-  if (ruolo === "host") tieniAcceso();
+  if (document.visibilityState === "visible" && ruolo && !stanza && codice && rete === "persa") entra(codice);
 });
 
 // ------------------------------ Disegno -------------------------------------
@@ -619,14 +352,16 @@ function render() {
   if (!ruolo) return renderHome();
   sezione("s-rete", "r" + rete + codice, () => {
     if (rete === "ok") return "";
-    if (ruolo === "host") return `<div class="rete">${rete === "attesa" ? "Apro la partita…" : "Connessione persa, riprovo…"}</div>`;
-    if (rete === "assente") return `<div class="rete">Non trovo la partita <b>${esc(codice)}</b>. Il telefono di chi l'ha creata deve avere la pagina aperta. Riprovo…</div>`;
-    return `<div class="rete">${rete === "attesa" ? "Mi collego alla partita…" : "Connessione persa, riprovo…"}</div>`;
+    const home = `<button class="btn chiaro" data-act="home" style="margin-top:10px">Torna all'inizio</button>`;
+    if (rete === "assente") return `<div class="rete">Non trovo la partita <b>${esc(codice)}</b>: forse è finita, o il codice è sbagliato.${home}</div>`;
+    if (rete === "chiusa") return `<div class="rete">Il capo partita ha chiuso la partita.${home}</div>`;
+    if (rete === "persa") return `<div class="rete">Connessione persa, riprovo…</div>`;
+    return `<div class="rete">${codice ? "Mi collego alla partita…" : "Apro la partita…"}</div>`;
   });
   sezione("s-testa", "t" + codice + mioNome + ruolo, `
     <header>
       <div class="chip-logo" aria-hidden="true">🕵️</div>
-      <div><h1>L'impostore</h1><p>Partita <b>${esc(codice)}</b> · ${esc(mioNome)}${ruolo === "host" ? " (capo partita)" : ""}</p></div>
+      <div><h1>L'impostore</h1><p>Partita <b>${esc(codice ?? "…")}</b> · ${esc(mioNome)}${ruolo === "host" ? " (capo partita)" : ""}</p></div>
       <button class="link esci" data-act="esci">${ruolo === "host" ? "Chiudi" : "Esci"}</button>
     </header>`);
   if (!vista) {
@@ -641,7 +376,7 @@ function render() {
 
 function renderHome() {
   const p = new URLSearchParams(location.search).get("p");
-  const salvato = leggi("impostore-host");
+  const salvato = leggi("impostore-ultima");
   const recente = salvato && salvato.t && Date.now() - salvato.t < 12 * 3600e3;
   if (p) bozzaHome.codice = p.toUpperCase();
   sezione("s-testa", "home", `
@@ -664,7 +399,7 @@ function renderHome() {
         <button class="btn verde" data-act="entra">Entra nella partita</button>
         <input type="hidden" id="cod" value="${esc(bozzaHome.codice)}">` : `
         <button class="btn" data-act="crea">Crea una nuova partita</button>
-        ${recente ? `<button class="btn chiaro" data-act="riprendi">Riprendi la partita ${esc(salvato.codice)}</button>` : ""}
+        ${recente ? `<button class="btn chiaro" data-act="riprendi">Torna alla partita ${esc(salvato.codice)}</button>` : ""}
         <h2>Oppure entra in una partita</h2>
         <label for="cod">Codice della partita</label>
         <input type="text" id="cod" class="codice" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(bozzaHome.codice)}" placeholder="ABCD">
@@ -729,7 +464,6 @@ function renderGioco() {
             <a class="btn verde" style="text-decoration:none;text-align:center" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>
             <button class="btn chiaro" data-act="copia">Copia link</button>
           </div>
-          <p class="small muted" style="margin-top:12px">Tieni questo telefono acceso con la pagina aperta: la partita vive qui.</p>
         </div>`;
       });
     } else {
@@ -875,14 +609,13 @@ function renderAzioni() {
 
 // ------------------------------ Avvio ---------------------------------------
 (function avvio() {
-  if (typeof mqtt === "undefined") {
+  if (typeof Colyseus === "undefined") {
     document.querySelector("main").innerHTML = `<div class="card">Non riesco a caricare il gioco: controlla la connessione a internet e ricarica la pagina.</div>`;
     return;
   }
   const r = leggi("impostore-ruolo", sessionStorage);   // ricaricamento della stessa scheda
   const p = (new URLSearchParams(location.search).get("p") || "").toUpperCase();
-  if (r?.ruolo === "host" && leggi("impostore-host")?.codice === r.codice && mioNome) return avviaHost(leggi("impostore-host"));
-  if (r?.ruolo === "ospite" && r.codice === p && mioNome) return avviaOspite(p);
+  if (r?.codice && r.codice === p && mioNome) return entra(p);
   render();
 })();
 </script>
